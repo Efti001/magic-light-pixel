@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Magic Light</string>
-    <string name="widget_description">Control your Magic Lantern Bluetooth light from your Pixel Home Screen</string>
+    <string name="widget_description">Quick Bar: Power, 6 colors, and voice button</string>
+    <string name="widget_compact_desc">Compact Pill: One-tap toggle, warm white, and voice button</string>
+    <string name="widget_palette_desc">Color Palette &amp; Dimmer: 12 colors, 4 brightness steps, power, and voice</string>
     <string name="shortcut_on">Light On</string>
     <string name="shortcut_on_long">Turn On Magic Light</string>
     <string name="shortcut_off">Light Off</string>

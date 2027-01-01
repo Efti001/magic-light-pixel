@@ -11,56 +11,63 @@
         android:orientation="vertical"
         android:padding="20dp">
 
-        <TextView
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Magic Light"
-            android:textColor="#FFFFFF"
-            android:textSize="28sp"
-            android:textStyle="bold" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-        <TextView
-            android:id="@+id/tv_device_name"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="No light paired yet"
-            android:textColor="#A8C7FA"
-            android:textSize="14sp" />
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Magic Light"
+                    android:textColor="#FFFFFF"
+                    android:textSize="28sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_device_name"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="No light paired yet"
+                    android:textColor="#A8C7FA"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <ImageButton
+                android:id="@+id/btn_voice_mic"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="@drawable/btn_chip_dim"
+                android:contentDescription="Speak Voice Command"
+                android:padding="11dp"
+                android:src="@drawable/ic_mic" />
+        </LinearLayout>
 
         <Button
             android:id="@+id/btn_scan"
             android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:layout_marginTop="16dp"
-            android:text="Scan &amp; Pair Magic Lantern Light" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="18dp"
-            android:text="Controller Protocol (auto-detected on pair)"
-            android:textColor="#9AA0A6"
-            android:textSize="12sp" />
-
-        <Spinner
-            android:id="@+id/spinner_protocol"
-            android:layout_width="match_parent"
             android:layout_height="48dp"
-            android:layout_marginTop="4dp"
-            android:background="#1E2028"
-            android:paddingHorizontal="8dp" />
+            android:layout_marginTop="14dp"
+            android:text="Scan &amp; Pair Magic Lantern Light" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
+            android:layout_marginTop="16dp"
             android:orientation="horizontal">
 
             <Button
                 android:id="@+id/btn_power_on"
                 android:layout_width="0dp"
-                android:layout_height="58dp"
+                android:layout_height="54dp"
                 android:layout_marginEnd="8dp"
                 android:layout_weight="1"
                 android:backgroundTint="#2E7D32"
@@ -71,7 +78,7 @@
             <Button
                 android:id="@+id/btn_power_off"
                 android:layout_width="0dp"
-                android:layout_height="58dp"
+                android:layout_height="54dp"
                 android:layout_marginStart="8dp"
                 android:layout_weight="1"
                 android:backgroundTint="#3A3D4A"
@@ -80,11 +87,133 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
+        <!-- Interactive Color Wheel -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:background="#1A1C24"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:padding="14dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Color Wheel"
+                    android:textColor="#E8EAED"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <View
+                    android:id="@+id/view_color_preview"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_marginEnd="8dp"
+                    android:background="#FFC478" />
+
+                <TextView
+                    android:id="@+id/tv_color_hex"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="monospace"
+                    android:text="#FFC478"
+                    android:textColor="#BDC1C6"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <com.magiclight.pixel.ColorWheelView
+                android:id="@+id/color_wheel"
+                android:layout_width="250dp"
+                android:layout_height="250dp"
+                android:layout_marginTop="8dp" />
+
+            <!-- Quick White & Favorite Dots -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <View
+                    android:id="@+id/btn_color_warm"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:layout_margin="5dp"
+                    android:background="@drawable/dot_warm"
+                    android:contentDescription="Warm White" />
+
+                <View
+                    android:id="@+id/btn_color_cool"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:layout_margin="5dp"
+                    android:background="@drawable/dot_cool"
+                    android:contentDescription="Cool White" />
+
+                <View
+                    android:id="@+id/btn_color_red"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:layout_margin="5dp"
+                    android:background="@drawable/dot_red"
+                    android:contentDescription="Red" />
+
+                <View
+                    android:id="@+id/btn_color_orange"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:layout_margin="5dp"
+                    android:background="@drawable/dot_orange"
+                    android:contentDescription="Orange" />
+
+                <View
+                    android:id="@+id/btn_color_green"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:layout_margin="5dp"
+                    android:background="@drawable/dot_green"
+                    android:contentDescription="Green" />
+
+                <View
+                    android:id="@+id/btn_color_cyan"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:layout_margin="5dp"
+                    android:background="@drawable/dot_cyan"
+                    android:contentDescription="Cyan" />
+
+                <View
+                    android:id="@+id/btn_color_blue"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:layout_margin="5dp"
+                    android:background="@drawable/dot_blue"
+                    android:contentDescription="Blue" />
+
+                <View
+                    android:id="@+id/btn_color_purple"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:layout_margin="5dp"
+                    android:background="@drawable/dot_purple"
+                    android:contentDescription="Purple" />
+            </LinearLayout>
+        </LinearLayout>
+
         <TextView
             android:id="@+id/tv_brightness_label"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="22dp"
+            android:layout_marginTop="18dp"
             android:text="Brightness: 100%"
             android:textColor="#E8EAED"
             android:textSize="14sp" />
@@ -93,124 +222,83 @@
             android:id="@+id/seek_brightness"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="4dp"
             android:max="100"
             android:progress="100" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:text="Quick Colors"
-            android:textColor="#E8EAED"
-            android:textSize="14sp" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:gravity="center"
-            android:orientation="horizontal">
-
-            <View
-                android:id="@+id/btn_color_warm"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:layout_margin="6dp"
-                android:background="@drawable/dot_warm"
-                android:contentDescription="Warm White" />
-
-            <View
-                android:id="@+id/btn_color_cool"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:layout_margin="6dp"
-                android:background="@drawable/dot_cool"
-                android:contentDescription="Cool White" />
-
-            <View
-                android:id="@+id/btn_color_red"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:layout_margin="6dp"
-                android:background="@drawable/dot_red"
-                android:contentDescription="Red" />
-
-            <View
-                android:id="@+id/btn_color_orange"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:layout_margin="6dp"
-                android:background="@drawable/dot_orange"
-                android:contentDescription="Orange" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:gravity="center"
-            android:orientation="horizontal">
-
-            <View
-                android:id="@+id/btn_color_green"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:layout_margin="6dp"
-                android:background="@drawable/dot_green"
-                android:contentDescription="Green" />
-
-            <View
-                android:id="@+id/btn_color_cyan"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:layout_margin="6dp"
-                android:background="@drawable/dot_cyan"
-                android:contentDescription="Cyan" />
-
-            <View
-                android:id="@+id/btn_color_blue"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:layout_margin="6dp"
-                android:background="@drawable/dot_blue"
-                android:contentDescription="Blue" />
-
-            <View
-                android:id="@+id/btn_color_purple"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:layout_margin="6dp"
-                android:background="@drawable/dot_purple"
-                android:contentDescription="Purple" />
-        </LinearLayout>
 
         <TextView
             android:id="@+id/tv_status"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
+            android:layout_marginTop="14dp"
             android:background="#1E2028"
-            android:padding="12dp"
-            android:text="Tip: Close the original Magic Lantern app before scanning so Bluetooth is free."
+            android:padding="10dp"
+            android:text="Tip: Drag on the color wheel for any color, or tap the mic to speak."
             android:textColor="#BDC1C6"
-            android:textSize="13sp" />
+            android:textSize="12sp" />
 
+        <!-- Widgets & Voice Setup -->
         <Button
             android:id="@+id/btn_pin_widget"
             android:layout_width="match_parent"
             android:layout_height="48dp"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="14dp"
             android:backgroundTint="#2B2E3B"
-            android:text="Add Home Screen Widget"
+            android:text="Add Home Screen Widget (3 Styles)"
             android:textColor="#A8C7FA" />
 
-        <TextView
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
-            android:text="Pixel Extras:\n• Quick Settings Tile: Swipe down twice → tap Edit (pencil) → drag 'Magic Light' tile.\n• Voice Commands: Say 'Hey Google, open Turn On Light in Magic Light' or create a Google Assistant Routine to trigger it with any phrase."
-            android:textColor="#80868B"
+            android:background="#1A1C24"
+            android:orientation="vertical"
+            android:padding="12dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Google Voice Triggers ('Hey Google')"
+                    android:textColor="#E8EAED"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <Switch
+                    android:id="@+id/switch_voice_triggers"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="When ON, say:\n• &quot;Hey Google, open Light On&quot;\n• &quot;Hey Google, open Light Off&quot;\n• &quot;Hey Google, open Light Warm&quot;\n• &quot;Hey Google, open Light Toggle&quot;\nOr map your own phrase in Google Home → Routines → Open app."
+                android:textColor="#9AA0A6"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:text="Controller Protocol (auto-detected on pair)"
+            android:textColor="#9AA0A6"
             android:textSize="12sp" />
+
+        <Spinner
+            android:id="@+id/spinner_protocol"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:layout_marginTop="4dp"
+            android:background="#1E2028"
+            android:paddingHorizontal="8dp" />
     </LinearLayout>
 </ScrollView>

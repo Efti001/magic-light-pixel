@@ -37,10 +37,14 @@ class LightWidgetProvider : AppWidgetProvider() {
                     ACTION_ON -> BleLightController.setPower(context, true)
                     ACTION_OFF -> BleLightController.setPower(context, false)
                     ACTION_TOGGLE -> BleLightController.togglePower(context)
-                    ACTION_WARM -> BleLightController.setColor(context, Color.rgb(255, 196, 120))
-                    ACTION_RED -> BleLightController.setColor(context, Color.rgb(255, 40, 40))
-                    ACTION_BLUE -> BleLightController.setColor(context, Color.rgb(40, 120, 255))
-                    ACTION_PURPLE -> BleLightController.setColor(context, Color.rgb(180, 40, 255))
+                    ACTION_SET_COLOR -> {
+                        val rgb = intent.getIntExtra(EXTRA_COLOR, Color.rgb(255, 196, 120))
+                        BleLightController.setColor(context, rgb)
+                    }
+                    ACTION_SET_BRIGHTNESS -> {
+                        val pct = intent.getIntExtra(EXTRA_BRIGHTNESS, 100)
+                        BleLightController.setBrightness(context, pct)
+                    }
                     else -> null
                 }
                 if (res != null && !res.success) {
@@ -57,57 +61,53 @@ class LightWidgetProvider : AppWidgetProvider() {
         const val ACTION_ON = "${ACTION_PREFIX}ON"
         const val ACTION_OFF = "${ACTION_PREFIX}OFF"
         const val ACTION_TOGGLE = "${ACTION_PREFIX}TOGGLE"
-        const val ACTION_WARM = "${ACTION_PREFIX}WARM"
-        const val ACTION_RED = "${ACTION_PREFIX}RED"
-        const val ACTION_BLUE = "${ACTION_PREFIX}BLUE"
-        const val ACTION_PURPLE = "${ACTION_PREFIX}PURPLE"
+        const val ACTION_SET_COLOR = "${ACTION_PREFIX}SET_COLOR"
+        const val ACTION_SET_BRIGHTNESS = "${ACTION_PREFIX}SET_BRIGHTNESS"
+        const val EXTRA_COLOR = "extra_color"
+        const val EXTRA_BRIGHTNESS = "extra_brightness"
 
         fun updateAllWidgets(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
-            val component = ComponentName(context, LightWidgetProvider::class.java)
-            val ids = manager.getAppWidgetIds(component)
-            for (id in ids) {
-                updateWidget(context, manager, id)
+
+            val quickIds = manager.getAppWidgetIds(ComponentName(context, LightWidgetProvider::class.java))
+            for (id in quickIds) updateWidget(context, manager, id)
+
+            CompactWidgetProvider.updateAll(context, manager)
+            PaletteWidgetProvider.updateAll(context, manager)
+        }
+
+        fun statusLabel(context: Context): String {
+            val name = LightPrefs.getDeviceName(context)
+            return when {
+                LightPrefs.getDeviceAddress(context) == null -> "Tap to pair light"
+                LightPrefs.isOn(context) -> "$name • ON"
+                else -> "$name • OFF"
             }
         }
 
-        private fun updateWidget(
-            context: Context,
-            manager: AppWidgetManager,
-            appWidgetId: Int
-        ) {
-            val views = RemoteViews(context.packageName, R.layout.widget_light)
-            val name = LightPrefs.getDeviceName(context)
-            val isOn = LightPrefs.isOn(context)
-            val statusText = if (LightPrefs.getDeviceAddress(context) == null) {
-                "Tap to pair light"
-            } else if (isOn) {
-                "$name • ON"
-            } else {
-                "$name • OFF"
-            }
-            views.setTextViewText(R.id.widget_title, statusText)
-
-            val openAppIntent = Intent(context, MainActivity::class.java)
-            val openAppPending = PendingIntent.getActivity(
+        fun openAppPendingIntent(context: Context, reqCode: Int): PendingIntent {
+            val intent = Intent(context, MainActivity::class.java)
+            return PendingIntent.getActivity(
                 context,
-                0,
-                openAppIntent,
+                reqCode,
+                intent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
-            views.setOnClickPendingIntent(R.id.widget_title, openAppPending)
-
-            views.setOnClickPendingIntent(R.id.btn_widget_on, actionPendingIntent(context, ACTION_ON, 1))
-            views.setOnClickPendingIntent(R.id.btn_widget_off, actionPendingIntent(context, ACTION_OFF, 2))
-            views.setOnClickPendingIntent(R.id.btn_widget_warm, actionPendingIntent(context, ACTION_WARM, 3))
-            views.setOnClickPendingIntent(R.id.btn_widget_red, actionPendingIntent(context, ACTION_RED, 4))
-            views.setOnClickPendingIntent(R.id.btn_widget_blue, actionPendingIntent(context, ACTION_BLUE, 5))
-            views.setOnClickPendingIntent(R.id.btn_widget_purple, actionPendingIntent(context, ACTION_PURPLE, 6))
-
-            manager.updateAppWidget(appWidgetId, views)
         }
 
-        private fun actionPendingIntent(context: Context, action: String, reqCode: Int): PendingIntent {
+        fun voiceListenPendingIntent(context: Context, reqCode: Int): PendingIntent {
+            val intent = Intent(context, VoiceListenActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            }
+            return PendingIntent.getActivity(
+                context,
+                reqCode,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        }
+
+        fun powerPendingIntent(context: Context, action: String, reqCode: Int): PendingIntent {
             val intent = Intent(context, LightWidgetProvider::class.java).apply {
                 this.action = action
             }
@@ -117,6 +117,55 @@ class LightWidgetProvider : AppWidgetProvider() {
                 intent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
+        }
+
+        fun colorPendingIntent(context: Context, colorInt: Int, reqCode: Int): PendingIntent {
+            val intent = Intent(context, LightWidgetProvider::class.java).apply {
+                action = ACTION_SET_COLOR
+                putExtra(EXTRA_COLOR, colorInt)
+            }
+            return PendingIntent.getBroadcast(
+                context,
+                reqCode,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        }
+
+        fun brightnessPendingIntent(context: Context, percent: Int, reqCode: Int): PendingIntent {
+            val intent = Intent(context, LightWidgetProvider::class.java).apply {
+                action = ACTION_SET_BRIGHTNESS
+                putExtra(EXTRA_BRIGHTNESS, percent)
+            }
+            return PendingIntent.getBroadcast(
+                context,
+                reqCode,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        }
+
+        private fun updateWidget(
+            context: Context,
+            manager: AppWidgetManager,
+            appWidgetId: Int
+        ) {
+            val views = RemoteViews(context.packageName, R.layout.widget_light)
+            views.setTextViewText(R.id.widget_title, statusLabel(context))
+            views.setOnClickPendingIntent(R.id.widget_title, openAppPendingIntent(context, 10))
+            views.setOnClickPendingIntent(R.id.btn_widget_mic, voiceListenPendingIntent(context, 11))
+
+            views.setOnClickPendingIntent(R.id.btn_widget_on, powerPendingIntent(context, ACTION_ON, 12))
+            views.setOnClickPendingIntent(R.id.btn_widget_off, powerPendingIntent(context, ACTION_OFF, 13))
+
+            views.setOnClickPendingIntent(R.id.btn_widget_warm, colorPendingIntent(context, Color.rgb(255, 196, 120), 14))
+            views.setOnClickPendingIntent(R.id.btn_widget_cool, colorPendingIntent(context, Color.rgb(255, 255, 255), 15))
+            views.setOnClickPendingIntent(R.id.btn_widget_red, colorPendingIntent(context, Color.rgb(255, 30, 30), 16))
+            views.setOnClickPendingIntent(R.id.btn_widget_green, colorPendingIntent(context, Color.rgb(30, 255, 60), 17))
+            views.setOnClickPendingIntent(R.id.btn_widget_blue, colorPendingIntent(context, Color.rgb(30, 90, 255), 18))
+            views.setOnClickPendingIntent(R.id.btn_widget_purple, colorPendingIntent(context, Color.rgb(180, 40, 255), 19))
+
+            manager.updateAppWidget(appWidgetId, views)
         }
     }
 }

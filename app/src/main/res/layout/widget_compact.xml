@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingHorizontal="10dp"
+    android:paddingVertical="8dp">
+
+    <TextView
+        android:id="@+id/btn_compact_toggle"
+        android:layout_width="0dp"
+        android:layout_height="38dp"
+        android:layout_marginEnd="8dp"
+        android:layout_weight="1"
+        android:background="@drawable/btn_pill_off"
+        android:gravity="center"
+        android:text="LIGHT OFF"
+        android:textColor="#FFFFFF"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+
+    <ImageView
+        android:id="@+id/btn_compact_warm"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:layout_marginEnd="8dp"
+        android:contentDescription="Warm White"
+        android:src="@drawable/dot_warm" />
+
+    <ImageView
+        android:id="@+id/btn_compact_mic"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:background="@drawable/btn_chip_dim"
+        android:contentDescription="Voice Command"
+        android:padding="7dp"
+        android:src="@drawable/ic_mic" />
+</LinearLayout>

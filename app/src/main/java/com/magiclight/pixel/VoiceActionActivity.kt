@@ -1,5 +1,6 @@
 package com.magiclight.pixel
 
+import android.content.Context
 import android.graphics.Color
 import android.os.Bundle
 import android.widget.Toast
@@ -8,18 +9,21 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
-/**
- * Headless transparent activity invoked by:
- * - Android App Shortcuts (long-press icon / pinned 1x1 shortcuts)
- * - Google Assistant / Gemini App Actions & Routines
- * - Deep links (magiclight://on, magiclight://off, magiclight://toggle, magiclight://color/red, etc.)
- */
 class VoiceActionActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        val command = intent?.getStringExtra(EXTRA_COMMAND)
+        val aliasAction = when (intent?.component?.className) {
+            "com.magiclight.pixel.VoiceOnAlias" -> "on"
+            "com.magiclight.pixel.VoiceOffAlias" -> "off"
+            "com.magiclight.pixel.VoiceWarmAlias" -> "warm"
+            "com.magiclight.pixel.VoiceToggleAlias" -> "toggle"
+            else -> null
+        }
+
+        val actionName = aliasAction
+            ?: intent?.getStringExtra(EXTRA_COMMAND)
             ?: intent?.data?.let { uri ->
                 when (uri.host?.lowercase()) {
                     "on" -> "on"
@@ -33,24 +37,53 @@ class VoiceActionActivity : AppCompatActivity() {
 
         val appCtx = applicationContext
         CoroutineScope(Dispatchers.Main).launch {
-            val res = when (command.lowercase()) {
-                "on", "turn_on", "turn on" -> BleLightController.setPower(appCtx, true)
-                "off", "turn_off", "turn off" -> BleLightController.setPower(appCtx, false)
-                "warm", "warm_white" -> BleLightController.setColor(appCtx, Color.rgb(255, 196, 120))
-                "cool", "white" -> BleLightController.setColor(appCtx, Color.rgb(255, 255, 255))
-                "red" -> BleLightController.setColor(appCtx, Color.rgb(255, 30, 30))
-                "green" -> BleLightController.setColor(appCtx, Color.rgb(30, 255, 60))
-                "blue" -> BleLightController.setColor(appCtx, Color.rgb(30, 90, 255))
-                "purple" -> BleLightController.setColor(appCtx, Color.rgb(180, 40, 255))
-                else -> BleLightController.togglePower(appCtx)
-            }
-            val msg = if (res.success) "Magic Light: ${command.uppercase()}" else res.message
-            Toast.makeText(appCtx, msg, Toast.LENGTH_SHORT).show()
+            val result = runAction(appCtx, actionName)
+            val toastMsg = if (result.success) "Magic Light: ${actionName.uppercase()}" else result.message
+            Toast.makeText(appCtx, toastMsg, Toast.LENGTH_SHORT).show()
             finish()
         }
     }
 
     companion object {
         const val EXTRA_COMMAND = "command"
+
+        private val namedColors = mapOf(
+            "warm" to Color.rgb(255, 196, 120),
+            "warm white" to Color.rgb(255, 196, 120),
+            "cool" to Color.rgb(255, 255, 255),
+            "white" to Color.rgb(255, 255, 255),
+            "red" to Color.rgb(255, 30, 30),
+            "coral" to Color.rgb(255, 95, 80),
+            "orange" to Color.rgb(255, 120, 0),
+            "yellow" to Color.rgb(255, 220, 0),
+            "gold" to Color.rgb(255, 200, 30),
+            "green" to Color.rgb(30, 255, 60),
+            "mint" to Color.rgb(40, 255, 170),
+            "cyan" to Color.rgb(0, 220, 255),
+            "teal" to Color.rgb(0, 200, 190),
+            "blue" to Color.rgb(30, 90, 255),
+            "indigo" to Color.rgb(95, 55, 255),
+            "purple" to Color.rgb(180, 40, 255),
+            "violet" to Color.rgb(160, 50, 255),
+            "pink" to Color.rgb(255, 40, 180),
+            "magenta" to Color.rgb(255, 0, 200)
+        )
+
+        fun lookupColor(name: String): Int? = namedColors[name.lowercase().trim()]
+
+        suspend fun runAction(ctx: Context, action: String): BleLightController.SendResult {
+            val key = action.lowercase().trim()
+            if (key == "on" || key == "turn on" || key == "turn_on") {
+                return BleLightController.setPower(ctx, true)
+            }
+            if (key == "off" || key == "turn off" || key == "turn_off") {
+                return BleLightController.setPower(ctx, false)
+            }
+            val rgb = lookupColor(key)
+            if (rgb != null) {
+                return BleLightController.setColor(ctx, rgb)
+            }
+            return BleLightController.togglePower(ctx)
+        }
     }
 }

@@ -56,16 +56,103 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".VoiceListenActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@style/Theme.MagicLight.Transparent" />
+
+        <!-- Launcher aliases so "Hey Google, open Light On / Off / Warm / Toggle" works natively on Pixel -->
+        <activity-alias
+            android:name=".VoiceOnAlias"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@drawable/ic_light_bulb"
+            android:label="Light On"
+            android:targetActivity=".VoiceActionActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".VoiceOffAlias"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@drawable/ic_light_bulb"
+            android:label="Light Off"
+            android:targetActivity=".VoiceActionActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".VoiceWarmAlias"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@drawable/ic_light_bulb"
+            android:label="Light Warm"
+            android:targetActivity=".VoiceActionActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".VoiceToggleAlias"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@drawable/ic_light_bulb"
+            android:label="Light Toggle"
+            android:targetActivity=".VoiceActionActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- Widget 1: Quick Bar (4x2) -->
         <receiver
             android:name=".LightWidgetProvider"
             android:exported="true"
-            android:label="Magic Light">
+            android:label="Magic Light — Quick Bar">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/light_widget_info" />
+        </receiver>
+
+        <!-- Widget 2: Compact Pill (3x1) -->
+        <receiver
+            android:name=".CompactWidgetProvider"
+            android:exported="true"
+            android:label="Magic Light — Compact Pill">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/compact_widget_info" />
+        </receiver>
+
+        <!-- Widget 3: Full Color Palette & Dimmer (4x3) -->
+        <receiver
+            android:name=".PaletteWidgetProvider"
+            android:exported="true"
+            android:label="Magic Light — Palette &amp; Dimmer">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/palette_widget_info" />
         </receiver>
 
         <service

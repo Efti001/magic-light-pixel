@@ -8,6 +8,7 @@ import android.bluetooth.le.ScanCallback
 import android.bluetooth.le.ScanResult
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.os.Build
@@ -16,8 +17,10 @@ import android.view.View
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Button
+import android.widget.ImageButton
 import android.widget.SeekBar
 import android.widget.Spinner
+import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -40,12 +43,14 @@ class MainActivity : AppCompatActivity() {
     private lateinit var spinnerProtocol: Spinner
     private lateinit var seekBrightness: SeekBar
     private lateinit var tvBrightnessLabel: TextView
+    private lateinit var colorWheel: ColorWheelView
+    private lateinit var viewColorPreview: View
+    private lateinit var tvColorHex: TextView
 
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { results ->
-        val allGranted = results.values.all { it }
-        if (allGranted) {
+        if (results.values.all { it }) {
             startBleScanDialog()
         } else {
             tvStatus.text = "Bluetooth permission required to scan & control your light."
@@ -61,9 +66,14 @@ class MainActivity : AppCompatActivity() {
         spinnerProtocol = findViewById(R.id.spinner_protocol)
         seekBrightness = findViewById(R.id.seek_brightness)
         tvBrightnessLabel = findViewById(R.id.tv_brightness_label)
+        colorWheel = findViewById(R.id.color_wheel)
+        viewColorPreview = findViewById(R.id.view_color_preview)
+        tvColorHex = findViewById(R.id.tv_color_hex)
 
         setupProtocolSpinner()
+        setupColorWheel()
         setupControls()
+        setupVoiceTriggersSwitch()
         refreshHeader()
     }
 
@@ -79,6 +89,34 @@ class MainActivity : AppCompatActivity() {
         val brightness = LightPrefs.getBrightness(this)
         seekBrightness.progress = brightness
         tvBrightnessLabel.text = "Brightness: $brightness%"
+
+        val savedColor = LightPrefs.getLastColor(this)
+        colorWheel.setColor(savedColor)
+        updateColorPreview(savedColor)
+    }
+
+    private fun updateColorPreview(colorInt: Int) {
+        viewColorPreview.setBackgroundColor(colorInt)
+        val hex = String.format("#%02X%02X%02X", Color.red(colorInt), Color.green(colorInt), Color.blue(colorInt))
+        tvColorHex.text = hex
+    }
+
+    private fun setupColorWheel() {
+        colorWheel.onColorChanged = { colorInt, isFinal ->
+            updateColorPreview(colorInt)
+            if (isFinal) {
+                runCommand("Setting color ${tvColorHex.text}...") {
+                    BleLightController.setColor(this, colorInt, ensureOn = true)
+                }
+            } else {
+                // Smooth live preview while dragging (only send if permissions already granted & paired)
+                if (LightPrefs.getDeviceAddress(this) != null && hasBlePermissions()) {
+                    scope.launch {
+                        BleLightController.setColor(this@MainActivity, colorInt, ensureOn = false)
+                    }
+                }
+            }
+        }
     }
 
     private fun setupProtocolSpinner() {
@@ -95,9 +133,27 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun setupVoiceTriggersSwitch() {
+        val sw = findViewById<Switch>(R.id.switch_voice_triggers)
+        sw.isChecked = VoiceTriggerManager.isEnabled(this)
+        sw.setOnCheckedChangeListener { _, checked ->
+            VoiceTriggerManager.setEnabled(this, checked)
+            val msg = if (checked) {
+                "Enabled: say \"Hey Google, open Light On\" or \"open Light Off\""
+            } else {
+                "Google Voice Triggers hidden"
+            }
+            Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+        }
+    }
+
     private fun setupControls() {
         findViewById<Button>(R.id.btn_scan).setOnClickListener {
             ensureBlePermissionsThen { startBleScanDialog() }
+        }
+
+        findViewById<ImageButton>(R.id.btn_voice_mic).setOnClickListener {
+            startActivity(Intent(this, VoiceListenActivity::class.java))
         }
 
         findViewById<Button>(R.id.btn_power_on).setOnClickListener {
@@ -120,6 +176,8 @@ class MainActivity : AppCompatActivity() {
         )
         for ((viewId, colorInt) in colorButtons) {
             findViewById<View>(viewId).setOnClickListener {
+                colorWheel.setColor(colorInt)
+                updateColorPreview(colorInt)
                 runCommand("Setting color...") { BleLightController.setColor(this, colorInt) }
             }
         }
@@ -141,18 +199,38 @@ class MainActivity : AppCompatActivity() {
         })
 
         findViewById<Button>(R.id.btn_pin_widget).setOnClickListener {
-            val mgr = AppWidgetManager.getInstance(this)
-            val provider = ComponentName(this, LightWidgetProvider::class.java)
-            if (mgr.isRequestPinAppWidgetSupported) {
-                mgr.requestPinAppWidget(provider, null, null)
-            } else {
-                Toast.makeText(
-                    this,
-                    "Long-press your Pixel Home Screen → Widgets → Magic Light",
-                    Toast.LENGTH_LONG
-                ).show()
-            }
+            showWidgetPickerDialog()
         }
+    }
+
+    private fun showWidgetPickerDialog() {
+        val options = arrayOf(
+            "Compact Pill (3×1) — Toggle, Warm White & Mic",
+            "Quick Bar (4×2) — ON/OFF, 6 Colors & Mic",
+            "Full Palette & Dimmer (4×3) — 12 Colors, 4 Brightness & Mic"
+        )
+        val classes = arrayOf(
+            CompactWidgetProvider::class.java,
+            LightWidgetProvider::class.java,
+            PaletteWidgetProvider::class.java
+        )
+        AlertDialog.Builder(this)
+            .setTitle("Choose Widget Style")
+            .setItems(options) { _, which ->
+                val mgr = AppWidgetManager.getInstance(this)
+                val provider = ComponentName(this, classes[which])
+                if (mgr.isRequestPinAppWidgetSupported) {
+                    mgr.requestPinAppWidget(provider, null, null)
+                } else {
+                    Toast.makeText(
+                        this,
+                        "Long-press Pixel Home Screen → Widgets → Magic Light",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     private fun runCommand(progressLabel: String, block: suspend () -> BleLightController.SendResult) {
@@ -173,6 +251,11 @@ class MainActivity : AppCompatActivity() {
             )
         } else {
             arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
+        }
+
+    private fun hasBlePermissions(): Boolean =
+        requiredPermissions().all {
+            ContextCompat.checkSelfPermission(this, it) == PackageManager.PERMISSION_GRANTED
         }
 
     private fun ensureBlePermissionsThen(onReady: () -> Unit) {
@@ -196,7 +279,7 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
-        val discovered = linkedMapOf<String, String>() // address -> name
+        val discovered = linkedMapOf<String, String>()
         val listItems = mutableListOf<String>()
         val addresses = mutableListOf<String>()
         val listAdapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, listItems)
@@ -209,7 +292,6 @@ class MainActivity : AppCompatActivity() {
                 if (name.isBlank() || discovered.containsKey(addr)) return
                 discovered[addr] = name
 
-                // Put likely LED controllers at the top of the list
                 val upper = name.uppercase()
                 val isLikelyLed = upper.contains("MELK") || upper.contains("ELK") ||
                     upper.contains("LED") || upper.contains("BLEDOM") || upper.contains("MAGIC")
