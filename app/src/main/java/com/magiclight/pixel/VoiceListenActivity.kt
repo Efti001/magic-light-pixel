@@ -49,6 +49,42 @@ class VoiceListenActivity : AppCompatActivity() {
         CoroutineScope(Dispatchers.Main).launch {
             val percentMatch = Regex("(\\d{1,3})\\s*%?").find(phrase)
             val res = when {
+                phrase.contains("stop") -> {
+                    LightEffectsEngine.stop()
+                    BleLightController.SendResult(true, "Mode stopped")
+                }
+                phrase.contains("rainbow") -> {
+                    LightEffectsEngine.start(appCtx, LightMode.RAINBOW)
+                    BleLightController.SendResult(true, "Rainbow mode")
+                }
+                phrase.contains("wavy") || phrase.contains("wave") && !phrase.contains("music") -> {
+                    LightEffectsEngine.start(appCtx, LightMode.WAVY)
+                    BleLightController.SendResult(true, "Wavy mode")
+                }
+                phrase.contains("sunset") -> {
+                    LightEffectsEngine.start(appCtx, LightMode.SUNSET)
+                    BleLightController.SendResult(true, "Sunset mode")
+                }
+                phrase.contains("candle") -> {
+                    LightEffectsEngine.start(appCtx, LightMode.CANDLE)
+                    BleLightController.SendResult(true, "Candle mode")
+                }
+                phrase.contains("strobe") || phrase.contains("party") -> {
+                    LightEffectsEngine.start(appCtx, LightMode.STROBE)
+                    BleLightController.SendResult(true, "Party Strobe")
+                }
+                phrase.contains("beat") || (phrase.contains("music") && phrase.contains("jump")) -> {
+                    LightEffectsEngine.start(appCtx, LightMode.MUSIC_BEAT_JUMP)
+                    BleLightController.SendResult(true, "Music Beat Jump")
+                }
+                phrase.contains("music") -> {
+                    LightEffectsEngine.start(appCtx, LightMode.MUSIC_WAVE)
+                    BleLightController.SendResult(true, "Music Wave")
+                }
+                phrase.contains("jump") -> {
+                    LightEffectsEngine.start(appCtx, LightMode.JUMP_7)
+                    BleLightController.SendResult(true, "Color Jump")
+                }
                 phrase.contains("off") || phrase.contains("shut") ->
                     BleLightController.setPower(appCtx, false)
                 phrase.contains("dim") || phrase.contains("low") ->

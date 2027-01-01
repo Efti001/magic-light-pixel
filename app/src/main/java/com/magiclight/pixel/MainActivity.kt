@@ -47,6 +47,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var viewColorPreview: View
     private lateinit var tvColorHex: TextView
 
+    private var pendingModeAfterMic: LightMode? = null
+
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { results ->
@@ -54,6 +56,18 @@ class MainActivity : AppCompatActivity() {
             startBleScanDialog()
         } else {
             tvStatus.text = "Bluetooth permission required to scan & control your light."
+        }
+    }
+
+    private val micPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        val mode = pendingModeAfterMic
+        pendingModeAfterMic = null
+        if (granted && mode != null) {
+            ensureBlePermissionsThen { LightEffectsEngine.start(this, mode) }
+        } else {
+            tvStatus.text = "Microphone permission is required for Music Beat Sync."
         }
     }
 
@@ -73,6 +87,7 @@ class MainActivity : AppCompatActivity() {
         setupProtocolSpinner()
         setupColorCalibration()
         setupColorWheel()
+        setupModes()
         setupControls()
         setupVoiceTriggersSwitch()
         refreshHeader()
@@ -80,7 +95,83 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        LightEffectsEngine.onStateChanged = null
         scope.cancel()
+    }
+
+    private fun setupModes() {
+        val modeButtons = listOf(
+            R.id.btn_mode_wavy to LightMode.WAVY,
+            R.id.btn_mode_rainbow to LightMode.RAINBOW,
+            R.id.btn_mode_jump to LightMode.JUMP_7,
+            R.id.btn_mode_sunset to LightMode.SUNSET,
+            R.id.btn_mode_candle to LightMode.CANDLE,
+            R.id.btn_mode_strobe to LightMode.STROBE,
+            R.id.btn_mode_beat_jump to LightMode.MUSIC_BEAT_JUMP,
+            R.id.btn_mode_music_wave to LightMode.MUSIC_WAVE
+        )
+        for ((btnId, mode) in modeButtons) {
+            findViewById<Button>(btnId).setOnClickListener {
+                startLightMode(mode)
+            }
+        }
+
+        findViewById<Button>(R.id.btn_mode_stop).setOnClickListener {
+            LightEffectsEngine.stop()
+            tvStatus.text = "Mode stopped"
+        }
+
+        val tvSpeed = findViewById<TextView>(R.id.tv_speed_label)
+        val seekSpeed = findViewById<SeekBar>(R.id.seek_speed)
+        seekSpeed.progress = LightEffectsEngine.speed
+        tvSpeed.text = "Effect Speed: ${LightEffectsEngine.speed}%"
+        seekSpeed.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(sb: SeekBar?, progress: Int, fromUser: Boolean) {
+                val p = progress.coerceAtLeast(1)
+                LightEffectsEngine.speed = p
+                tvSpeed.text = "Effect Speed: $p%"
+            }
+            override fun onStartTrackingTouch(sb: SeekBar?) = Unit
+            override fun onStopTrackingTouch(sb: SeekBar?) = Unit
+        })
+
+        val tvSens = findViewById<TextView>(R.id.tv_sensitivity_label)
+        val seekSens = findViewById<SeekBar>(R.id.seek_sensitivity)
+        seekSens.progress = LightEffectsEngine.sensitivity
+        tvSens.text = "Music Beat Sensitivity: ${LightEffectsEngine.sensitivity}%"
+        seekSens.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(sb: SeekBar?, progress: Int, fromUser: Boolean) {
+                val p = progress.coerceAtLeast(1)
+                LightEffectsEngine.sensitivity = p
+                tvSens.text = "Music Beat Sensitivity: $p%"
+            }
+            override fun onStartTrackingTouch(sb: SeekBar?) = Unit
+            override fun onStopTrackingTouch(sb: SeekBar?) = Unit
+        })
+
+        LightEffectsEngine.onStateChanged = { _, status, color ->
+            tvStatus.text = status
+            if (color != null) {
+                updateColorPreview(color)
+            }
+        }
+    }
+
+    private fun startLightMode(mode: LightMode) {
+        if (mode.usesMic) {
+            val hasMic = ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.RECORD_AUDIO
+            ) == PackageManager.PERMISSION_GRANTED
+            if (!hasMic) {
+                pendingModeAfterMic = mode
+                micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                return
+            }
+        }
+        ensureBlePermissionsThen {
+            LightEffectsEngine.start(this, mode)
+        }
     }
 
     private fun refreshHeader() {

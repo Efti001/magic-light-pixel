@@ -24,11 +24,150 @@ object BleLightController {
 
     data class SendResult(val success: Boolean, val message: String)
 
+    /**
+     * Persistent BLE session used by animated effects and music beat sync
+     * so we can stream smooth color updates (~12-15 Hz) without reconnecting every frame.
+     */
+    class StreamSession internal constructor(
+        private val gatt: BluetoothGatt,
+        private val characteristic: BluetoothGattCharacteristic,
+        private val writeType: Int,
+        private val context: Context
+    ) {
+        @Volatile
+        var isConnected: Boolean = true
+            internal set
+
+        @SuppressLint("MissingPermission")
+        fun sendColorFrame(colorInt: Int): Boolean {
+            if (!isConnected) return false
+            return try {
+                val protocol = LightPrefs.getProtocol(context)
+                val order = LightPrefs.getColorOrder(context)
+                val gamma = LightPrefs.isGammaEnabled(context)
+                val payload = MagicLanternProtocol.colorCommand(protocol, colorInt, order, gamma)
+                writeBytes(gatt, characteristic, payload, writeType)
+                true
+            } catch (e: Exception) {
+                Log.w(TAG, "Stream write failed: ${e.message}")
+                false
+            }
+        }
+
+        @SuppressLint("MissingPermission")
+        fun sendRaw(payload: ByteArray): Boolean {
+            if (!isConnected) return false
+            return try {
+                writeBytes(gatt, characteristic, payload, writeType)
+                true
+            } catch (_: Exception) {
+                false
+            }
+        }
+
+        @SuppressLint("MissingPermission")
+        fun close() {
+            isConnected = false
+            try {
+                gatt.disconnect()
+                gatt.close()
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    suspend fun openStreamSession(context: Context): Pair<StreamSession?, String> = withContext(Dispatchers.IO) {
+        val address = LightPrefs.getDeviceAddress(context)
+            ?: return@withContext null to "No light paired yet"
+
+        val manager = context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager
+        val adapter = manager?.adapter
+        if (adapter == null || !adapter.isEnabled) {
+            return@withContext null to "Bluetooth is turned off"
+        }
+
+        val device = try {
+            adapter.getRemoteDevice(address)
+        } catch (e: IllegalArgumentException) {
+            return@withContext null to "Invalid device address"
+        }
+
+        val ready = CompletableDeferred<StreamSession?>()
+        var sessionRef: StreamSession? = null
+        var gattRef: BluetoothGatt? = null
+
+        val callback = object : BluetoothGattCallback() {
+            override fun onConnectionStateChange(gatt: BluetoothGatt, status: Int, newState: Int) {
+                if (newState == BluetoothProfile.STATE_CONNECTED && status == BluetoothGatt.GATT_SUCCESS) {
+                    gatt.discoverServices()
+                } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
+                    sessionRef?.isConnected = false
+                    if (!ready.isCompleted) ready.complete(null)
+                }
+            }
+
+            override fun onServicesDiscovered(gatt: BluetoothGatt, status: Int) {
+                if (status != BluetoothGatt.GATT_SUCCESS) {
+                    if (!ready.isCompleted) ready.complete(null)
+                    return
+                }
+                val ch = findWriteCharacteristic(gatt)
+                if (ch == null) {
+                    if (!ready.isCompleted) ready.complete(null)
+                    return
+                }
+                val supportsNoResp =
+                    (ch.properties and BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE) != 0
+                val writeType = if (supportsNoResp) {
+                    BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
+                } else {
+                    BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
+                }
+                val session = StreamSession(gatt, ch, writeType, context.applicationContext)
+                sessionRef = session
+                if (!ready.isCompleted) ready.complete(session)
+            }
+        }
+
+        try {
+            gattRef = device.connectGatt(
+                context.applicationContext,
+                false,
+                callback,
+                BluetoothDevice.TRANSPORT_LE
+            )
+            val session = withTimeoutOrNull(8000L) { ready.await() }
+            if (session == null) {
+                try {
+                    gattRef?.disconnect()
+                    gattRef?.close()
+                } catch (_: Exception) {
+                }
+                return@withContext null to "Could not connect to light (check range / close Magic Lantern app)"
+            }
+            // Ensure light is turned ON when starting a live mode
+            val protocol = LightPrefs.getProtocol(context)
+            session.sendRaw(MagicLanternProtocol.powerCommand(protocol, true))
+            delay(80L)
+            LightPrefs.setOn(context, true)
+            LightWidgetProvider.updateAllWidgets(context)
+            LightQuickTileService.requestRefresh(context)
+            session to "Connected"
+        } catch (e: SecurityException) {
+            null to "Grant Nearby Devices permission in app"
+        } catch (e: Exception) {
+            null to "BLE error: ${e.message}"
+        }
+    }
+
     @SuppressLint("MissingPermission")
     suspend fun sendPackets(
         context: Context,
         packets: List<ByteArray>
     ): SendResult = sendMutex.withLock {
+        // Stop any running live mode so it releases the BLE slot cleanly before a manual command.
+        LightEffectsEngine.stop()
         withContext(Dispatchers.IO) {
             val address = LightPrefs.getDeviceAddress(context)
                 ?: return@withContext SendResult(false, "No light paired yet")
@@ -46,7 +185,6 @@ object BleLightController {
             }
 
             val readyChar = CompletableDeferred<Pair<BluetoothGatt, BluetoothGattCharacteristic>?>()
-            val writeAck = CompletableDeferred<Boolean>()
             var gattRef: BluetoothGatt? = null
 
             val callback = object : BluetoothGattCallback() {
@@ -66,16 +204,6 @@ object BleLightController {
                     val targetChar = findWriteCharacteristic(gatt)
                     if (!readyChar.isCompleted) {
                         readyChar.complete(if (targetChar != null) gatt to targetChar else null)
-                    }
-                }
-
-                override fun onCharacteristicWrite(
-                    gatt: BluetoothGatt,
-                    characteristic: BluetoothGattCharacteristic,
-                    status: Int
-                ) {
-                    if (!writeAck.isCompleted) {
-                        writeAck.complete(status == BluetoothGatt.GATT_SUCCESS)
                     }
                 }
             }
@@ -107,7 +235,6 @@ object BleLightController {
                     delay(80L)
                 }
 
-                // Brief pause so the light processes the final packet before releasing the BLE slot.
                 delay(120L)
                 SendResult(true, "Sent")
             } catch (e: SecurityException) {
@@ -127,17 +254,14 @@ object BleLightController {
     }
 
     private fun findWriteCharacteristic(gatt: BluetoothGatt): BluetoothGattCharacteristic? {
-        // 1. Standard MELK / ELK-BLEDOM characteristic (FFF0 -> FFF3)
         gatt.getService(MagicLanternProtocol.SERVICE_FFF0)
             ?.getCharacteristic(MagicLanternProtocol.CHAR_FFF3)
             ?.let { return it }
 
-        // 2. LEDBLE / FFE0 characteristic (FFE0 -> FFE1)
         gatt.getService(MagicLanternProtocol.SERVICE_FFE0)
             ?.getCharacteristic(MagicLanternProtocol.CHAR_FFE1)
             ?.let { return it }
 
-        // 3. Fallback: first writable characteristic on any custom service
         for (service in gatt.services) {
             val uuidStr = service.uuid.toString().lowercase()
             if (uuidStr.startsWith("00001800") || uuidStr.startsWith("00001801")) continue

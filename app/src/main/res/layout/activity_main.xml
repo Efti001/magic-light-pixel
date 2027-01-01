@@ -226,6 +226,183 @@
             android:max="100"
             android:progress="100" />
 
+        <!-- Dynamic Modes & Music Beat Sync -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="#1A1C24"
+            android:orientation="vertical"
+            android:padding="14dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Modes &amp; Music Sync"
+                    android:textColor="#E8EAED"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <Button
+                    android:id="@+id/btn_mode_stop"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:backgroundTint="#5A2A2A"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="12dp"
+                    android:text="Stop"
+                    android:textColor="#FFFFFF"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btn_mode_wavy"
+                    android:layout_width="0dp"
+                    android:layout_height="44dp"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:backgroundTint="#2B2E3B"
+                    android:text="Wavy"
+                    android:textColor="#E8EAED"
+                    android:textSize="12sp" />
+
+                <Button
+                    android:id="@+id/btn_mode_rainbow"
+                    android:layout_width="0dp"
+                    android:layout_height="44dp"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:backgroundTint="#2B2E3B"
+                    android:text="Rainbow"
+                    android:textColor="#E8EAED"
+                    android:textSize="12sp" />
+
+                <Button
+                    android:id="@+id/btn_mode_jump"
+                    android:layout_width="0dp"
+                    android:layout_height="44dp"
+                    android:layout_weight="1"
+                    android:backgroundTint="#2B2E3B"
+                    android:text="Color Jump"
+                    android:textColor="#E8EAED"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btn_mode_sunset"
+                    android:layout_width="0dp"
+                    android:layout_height="44dp"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:backgroundTint="#2B2E3B"
+                    android:text="Sunset"
+                    android:textColor="#E8EAED"
+                    android:textSize="12sp" />
+
+                <Button
+                    android:id="@+id/btn_mode_candle"
+                    android:layout_width="0dp"
+                    android:layout_height="44dp"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:backgroundTint="#2B2E3B"
+                    android:text="Candle"
+                    android:textColor="#E8EAED"
+                    android:textSize="12sp" />
+
+                <Button
+                    android:id="@+id/btn_mode_strobe"
+                    android:layout_width="0dp"
+                    android:layout_height="44dp"
+                    android:layout_weight="1"
+                    android:backgroundTint="#2B2E3B"
+                    android:text="Strobe"
+                    android:textColor="#E8EAED"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btn_mode_beat_jump"
+                    android:layout_width="0dp"
+                    android:layout_height="46dp"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:backgroundTint="#352B4A"
+                    android:text="♫ Beat Jump"
+                    android:textColor="#E8D5FF"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <Button
+                    android:id="@+id/btn_mode_music_wave"
+                    android:layout_width="0dp"
+                    android:layout_height="46dp"
+                    android:layout_weight="1"
+                    android:backgroundTint="#233B4D"
+                    android:text="♪ Music Wave"
+                    android:textColor="#C2E7FF"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tv_speed_label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="Effect Speed: 55%"
+                android:textColor="#BDC1C6"
+                android:textSize="12sp" />
+
+            <SeekBar
+                android:id="@+id/seek_speed"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:max="100"
+                android:progress="55" />
+
+            <TextView
+                android:id="@+id/tv_sensitivity_label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="Music Beat Sensitivity: 60%"
+                android:textColor="#BDC1C6"
+                android:textSize="12sp" />
+
+            <SeekBar
+                android:id="@+id/seek_sensitivity"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:max="100"
+                android:progress="60" />
+        </LinearLayout>
+
         <TextView
             android:id="@+id/tv_status"
             android:layout_width="match_parent"
