@@ -23,11 +23,26 @@ enum class LightProtocol(val label: String) {
     }
 }
 
+enum class ColorOrder(val label: String) {
+    RGB("RGB (Default)"),
+    RBG("RBG"),
+    GRB("GRB"),
+    GBR("GBR"),
+    BRG("BRG"),
+    BGR("BGR");
+
+    companion object {
+        fun fromOrdinal(index: Int): ColorOrder = entries.getOrElse(index) { RGB }
+    }
+}
+
 object LightPrefs {
     private const val PREFS_NAME = "magic_light_prefs"
     private const val KEY_ADDRESS = "device_address"
     private const val KEY_NAME = "device_name"
     private const val KEY_PROTOCOL = "protocol_ordinal"
+    private const val KEY_COLOR_ORDER = "color_order_ordinal"
+    private const val KEY_GAMMA = "led_gamma_enabled"
     private const val KEY_IS_ON = "is_on"
     private const val KEY_COLOR = "last_color"
     private const val KEY_BRIGHTNESS = "brightness"
@@ -54,6 +69,20 @@ object LightPrefs {
 
     fun setProtocol(context: Context, protocol: LightProtocol) {
         prefs(context).edit().putInt(KEY_PROTOCOL, protocol.ordinal).apply()
+    }
+
+    fun getColorOrder(context: Context): ColorOrder =
+        ColorOrder.fromOrdinal(prefs(context).getInt(KEY_COLOR_ORDER, 0))
+
+    fun setColorOrder(context: Context, order: ColorOrder) {
+        prefs(context).edit().putInt(KEY_COLOR_ORDER, order.ordinal).apply()
+    }
+
+    fun isGammaEnabled(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_GAMMA, true)
+
+    fun setGammaEnabled(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean(KEY_GAMMA, enabled).apply()
     }
 
     fun isOn(context: Context): Boolean =

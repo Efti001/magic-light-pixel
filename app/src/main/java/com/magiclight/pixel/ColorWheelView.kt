@@ -83,22 +83,24 @@ class ColorWheelView @JvmOverloads constructor(
         radius = (min(w, h) / 2f) - 24f
         if (radius <= 0f) return
 
+        // Standard clockwise HSV hue wheel: 0°=Red, 60°=Yellow, 120°=Green, 180°=Cyan, 240°=Blue, 300°=Magenta
         val hueColors = intArrayOf(
             Color.RED,
-            Color.MAGENTA,
-            Color.BLUE,
-            Color.CYAN,
-            Color.GREEN,
             Color.YELLOW,
+            Color.GREEN,
+            Color.CYAN,
+            Color.BLUE,
+            Color.MAGENTA,
             Color.RED
         )
         huePaint.shader = SweepGradient(centerX, centerY, hueColors, null)
+        // Outer 15% of the wheel is pure 100% saturated color so tapping near the rim never mixes white
         satPaint.shader = RadialGradient(
             centerX,
             centerY,
             radius,
-            Color.WHITE,
-            Color.TRANSPARENT,
+            intArrayOf(Color.WHITE, Color.TRANSPARENT, Color.TRANSPARENT),
+            floatArrayOf(0f, 0.85f, 1f),
             Shader.TileMode.CLAMP
         )
     }
@@ -111,11 +113,8 @@ class ColorWheelView @JvmOverloads constructor(
         canvas.drawCircle(centerX, centerY, radius, satPaint)
         canvas.drawCircle(centerX, centerY, radius, borderPaint)
 
-        // Compute thumb coordinates from HSV (note SweepGradient goes clockwise with Red at 0° = +X, Magenta at 60°...)
-        // In our hueColors array: 0°=Red(0), 60°=Magenta(300), 120°=Blue(240), 180°=Cyan(180), 240°=Green(120), 300°=Yellow(60)
-        // So angleDeg = (360 - hue) % 360
-        val angleRad = Math.toRadians(((360f - hue) % 360f).toDouble())
-        val dist = saturation * radius
+        val angleRad = Math.toRadians(hue.toDouble())
+        val dist = saturation * radius * 0.85f
         val tx = centerX + (cos(angleRad) * dist).toFloat()
         val ty = centerY + (sin(angleRad) * dist).toFloat()
 
@@ -150,11 +149,13 @@ class ColorWheelView @JvmOverloads constructor(
         val dx = x - centerX
         val dy = y - centerY
         val dist = hypot(dx.toDouble(), dy.toDouble()).toFloat()
-        saturation = (dist / radius).coerceIn(0f, 1f)
+
+        // Reach 100% saturation at 85% radius so rim taps are pure RGB with zero white bleed
+        saturation = (dist / (radius * 0.85f)).coerceIn(0f, 1f)
 
         var angleDeg = Math.toDegrees(atan2(dy.toDouble(), dx.toDouble())).toFloat()
         if (angleDeg < 0f) angleDeg += 360f
-        hue = (360f - angleDeg) % 360f
+        hue = angleDeg % 360f
 
         selectedColor = Color.HSVToColor(floatArrayOf(hue, saturation, 1f))
         invalidate()

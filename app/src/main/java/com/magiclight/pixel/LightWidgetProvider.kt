@@ -160,10 +160,10 @@ class LightWidgetProvider : AppWidgetProvider() {
 
             views.setOnClickPendingIntent(R.id.btn_widget_warm, colorPendingIntent(context, Color.rgb(255, 196, 120), 14))
             views.setOnClickPendingIntent(R.id.btn_widget_cool, colorPendingIntent(context, Color.rgb(255, 255, 255), 15))
-            views.setOnClickPendingIntent(R.id.btn_widget_red, colorPendingIntent(context, Color.rgb(255, 30, 30), 16))
-            views.setOnClickPendingIntent(R.id.btn_widget_green, colorPendingIntent(context, Color.rgb(30, 255, 60), 17))
-            views.setOnClickPendingIntent(R.id.btn_widget_blue, colorPendingIntent(context, Color.rgb(30, 90, 255), 18))
-            views.setOnClickPendingIntent(R.id.btn_widget_purple, colorPendingIntent(context, Color.rgb(180, 40, 255), 19))
+            views.setOnClickPendingIntent(R.id.btn_widget_red, colorPendingIntent(context, Color.rgb(255, 0, 0), 16))
+            views.setOnClickPendingIntent(R.id.btn_widget_green, colorPendingIntent(context, Color.rgb(0, 255, 0), 17))
+            views.setOnClickPendingIntent(R.id.btn_widget_blue, colorPendingIntent(context, Color.rgb(0, 0, 255), 18))
+            views.setOnClickPendingIntent(R.id.btn_widget_purple, colorPendingIntent(context, Color.rgb(160, 0, 255), 19))
 
             manager.updateAppWidget(appWidgetId, views)
         }

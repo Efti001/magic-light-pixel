@@ -49,16 +49,16 @@ class PaletteWidgetProvider : AppWidgetProvider() {
             val swatches = listOf(
                 R.id.pal_c1 to Color.rgb(255, 196, 120),
                 R.id.pal_c2 to Color.rgb(255, 255, 255),
-                R.id.pal_c3 to Color.rgb(255, 30, 30),
-                R.id.pal_c4 to Color.rgb(255, 95, 80),
+                R.id.pal_c3 to Color.rgb(255, 0, 0),
+                R.id.pal_c4 to Color.rgb(255, 60, 40),
                 R.id.pal_c5 to Color.rgb(255, 120, 0),
                 R.id.pal_c6 to Color.rgb(255, 220, 0),
-                R.id.pal_c7 to Color.rgb(30, 255, 60),
-                R.id.pal_c8 to Color.rgb(40, 255, 170),
-                R.id.pal_c9 to Color.rgb(0, 220, 255),
-                R.id.pal_c10 to Color.rgb(30, 90, 255),
-                R.id.pal_c11 to Color.rgb(95, 55, 255),
-                R.id.pal_c12 to Color.rgb(180, 40, 255)
+                R.id.pal_c7 to Color.rgb(0, 255, 0),
+                R.id.pal_c8 to Color.rgb(0, 255, 140),
+                R.id.pal_c9 to Color.rgb(0, 255, 255),
+                R.id.pal_c10 to Color.rgb(0, 0, 255),
+                R.id.pal_c11 to Color.rgb(80, 0, 255),
+                R.id.pal_c12 to Color.rgb(160, 0, 255)
             )
             swatches.forEachIndexed { idx, (viewId, rgb) ->
                 views.setOnClickPendingIntent(

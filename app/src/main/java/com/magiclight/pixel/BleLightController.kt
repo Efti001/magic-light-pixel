@@ -188,11 +188,13 @@ object BleLightController {
 
     suspend fun setColor(context: Context, colorInt: Int, ensureOn: Boolean = true): SendResult {
         val protocol = LightPrefs.getProtocol(context)
+        val order = LightPrefs.getColorOrder(context)
+        val gamma = LightPrefs.isGammaEnabled(context)
         val packets = mutableListOf<ByteArray>()
         if (ensureOn) {
             packets.add(MagicLanternProtocol.powerCommand(protocol, true))
         }
-        packets.add(MagicLanternProtocol.colorCommand(protocol, colorInt))
+        packets.add(MagicLanternProtocol.colorCommand(protocol, colorInt, order, gamma))
         val res = sendPackets(context, packets)
         if (res.success) {
             if (ensureOn) LightPrefs.setOn(context, true)

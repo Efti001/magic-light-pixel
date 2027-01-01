@@ -71,6 +71,7 @@ class MainActivity : AppCompatActivity() {
         tvColorHex = findViewById(R.id.tv_color_hex)
 
         setupProtocolSpinner()
+        setupColorCalibration()
         setupColorWheel()
         setupControls()
         setupVoiceTriggersSwitch()
@@ -109,7 +110,6 @@ class MainActivity : AppCompatActivity() {
                     BleLightController.setColor(this, colorInt, ensureOn = true)
                 }
             } else {
-                // Smooth live preview while dragging (only send if permissions already granted & paired)
                 if (LightPrefs.getDeviceAddress(this) != null && hasBlePermissions()) {
                     scope.launch {
                         BleLightController.setColor(this@MainActivity, colorInt, ensureOn = false)
@@ -130,6 +130,26 @@ class MainActivity : AppCompatActivity() {
             }
 
             override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+        }
+    }
+
+    private fun setupColorCalibration() {
+        val spinnerOrder = findViewById<Spinner>(R.id.spinner_color_order)
+        val orderLabels = ColorOrder.entries.map { it.label }
+        spinnerOrder.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, orderLabels)
+        spinnerOrder.setSelection(LightPrefs.getColorOrder(this).ordinal, false)
+        spinnerOrder.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, pos: Int, id: Long) {
+                LightPrefs.setColorOrder(this@MainActivity, ColorOrder.fromOrdinal(pos))
+            }
+
+            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+        }
+
+        val swGamma = findViewById<Switch>(R.id.switch_gamma)
+        swGamma.isChecked = LightPrefs.isGammaEnabled(this)
+        swGamma.setOnCheckedChangeListener { _, checked ->
+            LightPrefs.setGammaEnabled(this, checked)
         }
     }
 
@@ -167,12 +187,12 @@ class MainActivity : AppCompatActivity() {
         val colorButtons = listOf(
             R.id.btn_color_warm to Color.rgb(255, 196, 120),
             R.id.btn_color_cool to Color.rgb(255, 255, 255),
-            R.id.btn_color_red to Color.rgb(255, 30, 30),
+            R.id.btn_color_red to Color.rgb(255, 0, 0),
             R.id.btn_color_orange to Color.rgb(255, 120, 0),
-            R.id.btn_color_green to Color.rgb(30, 255, 60),
-            R.id.btn_color_cyan to Color.rgb(0, 220, 255),
-            R.id.btn_color_blue to Color.rgb(30, 90, 255),
-            R.id.btn_color_purple to Color.rgb(180, 40, 255)
+            R.id.btn_color_green to Color.rgb(0, 255, 0),
+            R.id.btn_color_cyan to Color.rgb(0, 255, 255),
+            R.id.btn_color_blue to Color.rgb(0, 0, 255),
+            R.id.btn_color_purple to Color.rgb(160, 0, 255)
         )
         for ((viewId, colorInt) in colorButtons) {
             findViewById<View>(viewId).setOnClickListener {
