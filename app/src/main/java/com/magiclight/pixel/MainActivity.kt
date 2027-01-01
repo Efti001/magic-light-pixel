@@ -1,0 +1,274 @@
+package com.magiclight.pixel
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.appwidget.AppWidgetManager
+import android.bluetooth.BluetoothManager
+import android.bluetooth.le.ScanCallback
+import android.bluetooth.le.ScanResult
+import android.content.ComponentName
+import android.content.Context
+import android.content.pm.PackageManager
+import android.graphics.Color
+import android.os.Build
+import android.os.Bundle
+import android.view.View
+import android.widget.AdapterView
+import android.widget.ArrayAdapter
+import android.widget.Button
+import android.widget.SeekBar
+import android.widget.Spinner
+import android.widget.TextView
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+class MainActivity : AppCompatActivity() {
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
+    private lateinit var tvDeviceName: TextView
+    private lateinit var tvStatus: TextView
+    private lateinit var spinnerProtocol: Spinner
+    private lateinit var seekBrightness: SeekBar
+    private lateinit var tvBrightnessLabel: TextView
+
+    private val permissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { results ->
+        val allGranted = results.values.all { it }
+        if (allGranted) {
+            startBleScanDialog()
+        } else {
+            tvStatus.text = "Bluetooth permission required to scan & control your light."
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_main)
+
+        tvDeviceName = findViewById(R.id.tv_device_name)
+        tvStatus = findViewById(R.id.tv_status)
+        spinnerProtocol = findViewById(R.id.spinner_protocol)
+        seekBrightness = findViewById(R.id.seek_brightness)
+        tvBrightnessLabel = findViewById(R.id.tv_brightness_label)
+
+        setupProtocolSpinner()
+        setupControls()
+        refreshHeader()
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        scope.cancel()
+    }
+
+    private fun refreshHeader() {
+        val name = LightPrefs.getDeviceName(this)
+        val addr = LightPrefs.getDeviceAddress(this)
+        tvDeviceName.text = if (addr != null) "$name ($addr)" else "No light paired yet"
+        val brightness = LightPrefs.getBrightness(this)
+        seekBrightness.progress = brightness
+        tvBrightnessLabel.text = "Brightness: $brightness%"
+    }
+
+    private fun setupProtocolSpinner() {
+        val labels = LightProtocol.entries.map { it.label }
+        val adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, labels)
+        spinnerProtocol.adapter = adapter
+        spinnerProtocol.setSelection(LightPrefs.getProtocol(this).ordinal, false)
+        spinnerProtocol.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, pos: Int, id: Long) {
+                LightPrefs.setProtocol(this@MainActivity, LightProtocol.fromOrdinal(pos))
+            }
+
+            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+        }
+    }
+
+    private fun setupControls() {
+        findViewById<Button>(R.id.btn_scan).setOnClickListener {
+            ensureBlePermissionsThen { startBleScanDialog() }
+        }
+
+        findViewById<Button>(R.id.btn_power_on).setOnClickListener {
+            runCommand("Turning ON...") { BleLightController.setPower(this, true) }
+        }
+
+        findViewById<Button>(R.id.btn_power_off).setOnClickListener {
+            runCommand("Turning OFF...") { BleLightController.setPower(this, false) }
+        }
+
+        val colorButtons = listOf(
+            R.id.btn_color_warm to Color.rgb(255, 196, 120),
+            R.id.btn_color_cool to Color.rgb(255, 255, 255),
+            R.id.btn_color_red to Color.rgb(255, 30, 30),
+            R.id.btn_color_orange to Color.rgb(255, 120, 0),
+            R.id.btn_color_green to Color.rgb(30, 255, 60),
+            R.id.btn_color_cyan to Color.rgb(0, 220, 255),
+            R.id.btn_color_blue to Color.rgb(30, 90, 255),
+            R.id.btn_color_purple to Color.rgb(180, 40, 255)
+        )
+        for ((viewId, colorInt) in colorButtons) {
+            findViewById<View>(viewId).setOnClickListener {
+                runCommand("Setting color...") { BleLightController.setColor(this, colorInt) }
+            }
+        }
+
+        seekBrightness.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                val p = progress.coerceAtLeast(1)
+                tvBrightnessLabel.text = "Brightness: $p%"
+            }
+
+            override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+
+            override fun onStopTrackingTouch(seekBar: SeekBar?) {
+                val p = (seekBar?.progress ?: 100).coerceAtLeast(1)
+                runCommand("Setting brightness to $p%...") {
+                    BleLightController.setBrightness(this@MainActivity, p)
+                }
+            }
+        })
+
+        findViewById<Button>(R.id.btn_pin_widget).setOnClickListener {
+            val mgr = AppWidgetManager.getInstance(this)
+            val provider = ComponentName(this, LightWidgetProvider::class.java)
+            if (mgr.isRequestPinAppWidgetSupported) {
+                mgr.requestPinAppWidget(provider, null, null)
+            } else {
+                Toast.makeText(
+                    this,
+                    "Long-press your Pixel Home Screen → Widgets → Magic Light",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+    }
+
+    private fun runCommand(progressLabel: String, block: suspend () -> BleLightController.SendResult) {
+        ensureBlePermissionsThen {
+            tvStatus.text = progressLabel
+            scope.launch {
+                val res = block()
+                tvStatus.text = if (res.success) "✓ ${res.message}" else "✗ ${res.message}"
+            }
+        }
+    }
+
+    private fun requiredPermissions(): Array<String> =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            arrayOf(
+                Manifest.permission.BLUETOOTH_SCAN,
+                Manifest.permission.BLUETOOTH_CONNECT
+            )
+        } else {
+            arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
+        }
+
+    private fun ensureBlePermissionsThen(onReady: () -> Unit) {
+        val missing = requiredPermissions().filter {
+            ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
+        }
+        if (missing.isEmpty()) {
+            onReady()
+        } else {
+            permissionLauncher.launch(missing.toTypedArray())
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun startBleScanDialog() {
+        val btManager = getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager
+        val adapter = btManager?.adapter
+        val scanner = adapter?.bluetoothLeScanner
+        if (adapter == null || !adapter.isEnabled || scanner == null) {
+            tvStatus.text = "Please turn on Bluetooth first."
+            return
+        }
+
+        val discovered = linkedMapOf<String, String>() // address -> name
+        val listItems = mutableListOf<String>()
+        val addresses = mutableListOf<String>()
+        val listAdapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, listItems)
+
+        val callback = object : ScanCallback() {
+            override fun onScanResult(callbackType: Int, result: ScanResult) {
+                val dev = result.device ?: return
+                val addr = dev.address ?: return
+                val name = dev.name ?: result.scanRecord?.deviceName ?: return
+                if (name.isBlank() || discovered.containsKey(addr)) return
+                discovered[addr] = name
+
+                // Put likely LED controllers at the top of the list
+                val upper = name.uppercase()
+                val isLikelyLed = upper.contains("MELK") || upper.contains("ELK") ||
+                    upper.contains("LED") || upper.contains("BLEDOM") || upper.contains("MAGIC")
+                val display = if (isLikelyLed) "★ $name  ($addr)" else "$name  ($addr)"
+
+                runOnUiThread {
+                    if (isLikelyLed) {
+                        listItems.add(0, display)
+                        addresses.add(0, addr)
+                    } else {
+                        listItems.add(display)
+                        addresses.add(addr)
+                    }
+                    listAdapter.notifyDataSetChanged()
+                }
+            }
+        }
+
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Scanning for Magic Lantern Light...")
+            .setAdapter(listAdapter) { d, which ->
+                scanner.stopScan(callback)
+                val addr = addresses[which]
+                val name = discovered[addr] ?: "Magic Light"
+                val detected = LightProtocol.detectFromName(name)
+                LightPrefs.saveDevice(this, name, addr, detected)
+                spinnerProtocol.setSelection(detected.ordinal, false)
+                refreshHeader()
+                LightWidgetProvider.updateAllWidgets(this)
+                LightQuickTileService.requestRefresh(this)
+                tvStatus.text = "Paired with $name (${detected.label})"
+                d.dismiss()
+            }
+            .setNegativeButton("Cancel") { d, _ ->
+                scanner.stopScan(callback)
+                d.dismiss()
+            }
+            .setOnDismissListener {
+                try {
+                    scanner.stopScan(callback)
+                } catch (_: Exception) {
+                }
+            }
+            .create()
+
+        dialog.show()
+        scanner.startScan(callback)
+
+        scope.launch {
+            delay(10_000L)
+            try {
+                scanner.stopScan(callback)
+                if (dialog.isShowing) {
+                    dialog.setTitle(
+                        if (listItems.isEmpty()) "No Bluetooth devices found" else "Select your light"
+                    )
+                }
+            } catch (_: Exception) {
+            }
+        }
+    }
+}

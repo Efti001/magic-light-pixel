@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <shortcut
+        android:shortcutId="light_on"
+        android:enabled="true"
+        android:icon="@drawable/ic_light_bulb"
+        android:shortcutShortLabel="@string/shortcut_on"
+        android:shortcutLongLabel="@string/shortcut_on_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="magiclight://on"
+            android:targetPackage="com.magiclight.pixel"
+            android:targetClass="com.magiclight.pixel.VoiceActionActivity" />
+        <capability-binding android:key="actions.intent.OPEN_APP_FEATURE">
+            <parameter-binding
+                android:key="feature"
+                android:value="turn on light" />
+        </capability-binding>
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="light_off"
+        android:enabled="true"
+        android:icon="@drawable/ic_light_bulb"
+        android:shortcutShortLabel="@string/shortcut_off"
+        android:shortcutLongLabel="@string/shortcut_off_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="magiclight://off"
+            android:targetPackage="com.magiclight.pixel"
+            android:targetClass="com.magiclight.pixel.VoiceActionActivity" />
+        <capability-binding android:key="actions.intent.OPEN_APP_FEATURE">
+            <parameter-binding
+                android:key="feature"
+                android:value="turn off light" />
+        </capability-binding>
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="light_warm"
+        android:enabled="true"
+        android:icon="@drawable/ic_light_bulb"
+        android:shortcutShortLabel="@string/shortcut_warm"
+        android:shortcutLongLabel="@string/shortcut_warm_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="magiclight://color/warm"
+            android:targetPackage="com.magiclight.pixel"
+            android:targetClass="com.magiclight.pixel.VoiceActionActivity" />
+        <capability-binding android:key="actions.intent.OPEN_APP_FEATURE">
+            <parameter-binding
+                android:key="feature"
+                android:value="warm light" />
+        </capability-binding>
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="light_purple"
+        android:enabled="true"
+        android:icon="@drawable/ic_light_bulb"
+        android:shortcutShortLabel="@string/shortcut_purple"
+        android:shortcutLongLabel="@string/shortcut_purple_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="magiclight://color/purple"
+            android:targetPackage="com.magiclight.pixel"
+            android:targetClass="com.magiclight.pixel.VoiceActionActivity" />
+        <capability-binding android:key="actions.intent.OPEN_APP_FEATURE">
+            <parameter-binding
+                android:key="feature"
+                android:value="purple light" />
+        </capability-binding>
+    </shortcut>
+
+</shortcuts>

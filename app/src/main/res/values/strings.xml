@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Magic Light</string>
+    <string name="widget_description">Control your Magic Lantern Bluetooth light from your Pixel Home Screen</string>
+    <string name="shortcut_on">Light On</string>
+    <string name="shortcut_on_long">Turn On Magic Light</string>
+    <string name="shortcut_off">Light Off</string>
+    <string name="shortcut_off_long">Turn Off Magic Light</string>
+    <string name="shortcut_warm">Warm White</string>
+    <string name="shortcut_warm_long">Set Magic Light Warm White</string>
+    <string name="shortcut_purple">Purple</string>
+    <string name="shortcut_purple_long">Set Magic Light Purple</string>
+</resources>
